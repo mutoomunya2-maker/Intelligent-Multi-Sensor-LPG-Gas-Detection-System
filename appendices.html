@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Multi-sensor LPG Gas Leakage Detection - Appendices</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            margin: 40px auto; 
+            max-width: 900px; 
+            padding: 0 20px; 
+            color: #333; 
+        }
+        h1, h2, h3 { color: #2c3e50; }
+        h1 { 
+            border-bottom: 2px solid #3498db; 
+            padding-bottom: 10px; 
+            margin-top: 50px; 
+        }
+        .toc {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 40px;
+        }
+        .toc h2 { margin-top: 0; }
+        .toc ul { list-style-type: none; padding-left: 0; }
+        .toc li { margin-bottom: 8px; }
+        .toc a { text-decoration: none; color: #2980b9; font-weight: bold; }
+        .toc a:hover { text-decoration: underline; }
+        
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 30px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 15px;
+        }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 12px 15px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f4f6f7; 
+            color: #333; 
+            font-weight: bold;
+        }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f1f1; }
+        
+        img { 
+            max-width: 100%; 
+            height: auto; 
+            display: block; 
+            margin: 20px auto; 
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+        .caption { 
+            text-align: center; 
+            font-style: italic; 
+            color: #7f8c8d; 
+            margin-bottom: 40px; 
+        }
+        
+        pre { 
+            background-color: #f8f9fa; 
+            border: 1px solid #e9ecef; 
+            border-left: 4px solid #3498db;
+            border-radius: 4px; 
+            padding: 15px; 
+            overflow-x: auto; 
+        }
+        code { 
+            font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; 
+            font-size: 14px; 
+            color: #d63384;
+        }
+        pre code {
+            color: #333;
+        }
+        
+        .manual-section {
+            background: #fff;
+            padding: 15px 20px;
+            border-left: 4px solid #e67e22;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .manual-section h3 { margin-top: 0; color: #e67e22; }
+    </style>
+</head>
+<body>
+
+    <div class="toc">
+        <h2>Table of Contents</h2>
+        <ul>
+            <li><a href="#appendix-a">Appendix A: Templates of Data Collection</a></li>
+            <li><a href="#appendix-b">Appendix B: System Manual</a></li>
+            <li><a href="#appendix-c">Appendix C: Circuit Diagrams & System Prototype</a></li>
+            <li><a href="#appendix-d">Appendix D: Machine Learning Models & Evaluation Metrics</a></li>
+            <li><a href="#appendix-e">Appendix E: Key Source Code Snippets</a></li>
+        </ul>
+    </div>
+
+    <!-- APPENDIX A -->
+    <h1 id="appendix-a">Appendix A: Templates of Data Collection</h1>
+    
+    <h2>A.1 Data Collection Schema</h2>
+    <p>The system logs raw multi-sensor data directly from the ESP32 to the local database at a 1Hz sampling rate. Below is the structured schema used to collect and organize the gas detection data for machine learning model training.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column Name</th>
+                <th>Data Type</th>
+                <th>Description</th>
+                <th>Unit of Measurement</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>timestamp</td>
+                <td>Integer (Epoch)</td>
+                <td>UNIX timestamp of the recorded sample.</td>
+                <td>Milliseconds</td>
+            </tr>
+            <tr>
+                <td>mq6_raw</td>
+                <td>Float</td>
+                <td>Primary LPG sensor analog voltage reading. Baseline is ~1.02V.</td>
+                <td>Volts (V)</td>
+            </tr>
+            <tr>
+                <td>mq3_raw</td>
+                <td>Float</td>
+                <td>Secondary Interferent (Alcohol) sensor voltage. Baseline is ~0.98V.</td>
+                <td>Volts (V)</td>
+            </tr>
+            <tr>
+                <td>temperature</td>
+                <td>Float</td>
+                <td>Ambient temperature recorded by the DHT22 sensor.</td>
+                <td>Celsius (°C)</td>
+            </tr>
+            <tr>
+                <td>humidity</td>
+                <td>Float</td>
+                <td>Relative ambient humidity recorded by the DHT22 sensor.</td>
+                <td>Percentage (%)</td>
+            </tr>
+            <tr>
+                <td>label</td>
+                <td>Integer</td>
+                <td>Categorical state label for training the Classifier. (0 = Safe, 1 = Leak, 2 = Interferent)</td>
+                <td>Categorical (0, 1, 2)</td>
+            </tr>
+            <tr>
+                <td>concentration_ppm</td>
+                <td>Float</td>
+                <td>Estimated LPG concentration mapped during simulated/actual leak events. Null/NaN when safe.</td>
+                <td>Parts Per Million (ppm)</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>A.2 Data Collection Sample Row Extract</h2>
+    <p>A snapshot of the generated CSV dataset (`LPG_sensor_dataset.csv`) highlighting a transition from a 'Safe' state (label 0) to a 'Leak' state (label 1).</p>
+    <pre><code>timestamp,mq6_raw,mq3_raw,temperature,humidity,label,concentration_ppm
+1718020000000,1.012,0.981,22.4,55.1,0,NaN
+1718020001000,1.025,0.990,22.4,55.1,0,NaN
+...
+1718020010000,1.450,1.350,22.5,55.2,1,280.5
+1718020011000,2.150,1.950,22.5,55.2,1,430.2
+1718020012000,3.560,2.900,22.6,55.3,1,720.8</code></pre>
+
+
+    <!-- APPENDIX B -->
+    <h1 id="appendix-b">Appendix B: System Manual</h1>
+    
+    <h2>B.1 Physical Hardware Guide</h2>
+    <div class="manual-section">
+        <h3>Powering On the System</h3>
+        <p>Connect the main 5V power supply to the ESP32 microcontroller and the relay module. Upon startup, the system will perform a 1-second diagnostic check, flashing the Green, Yellow, and Red LEDs and sounding the Active Buzzer. It will then attempt to connect to the predefined Wi-Fi network.</p>
+    </div>
+    <div class="manual-section">
+        <h3>Understanding LED Indicators</h3>
+        <ul>
+            <li><strong>Green LED (Pin 15):</strong> Indicates a SAFE state. No gas leak detected, system operating normally.</li>
+            <li><strong>Yellow LED (Pin 16):</strong> Indicates a WARNING state (200-500 ppm). Elevated gas levels or interferents detected. Valve remains open but alerts are dispatched.</li>
+            <li><strong>Red LED (Pin 18) + Buzzer:</strong> Indicates an ALARM state (>500 ppm). Critical gas leak. Solenoid valve shuts off automatically.</li>
+        </ul>
+    </div>
+
+    <h2>B.2 Web Dashboard Navigation</h2>
+    <div class="manual-section">
+        <h3>Dashboard Overviews</h3>
+        <p>Access the dashboard via `http://<device-ip>/index.html` on the local network. The main interface is divided into several views:</p>
+        <ul>
+            <li><strong>Real-time Overview:</strong> Displays live voltage readings of the MQ-6 and MQ-3 sensors, DHT22 environmental data, and a live gauge estimating LPG concentration (PPM).</li>
+            <li><strong>History & Trends:</strong> Shows a 24-hour graphical plot of gas concentrations to monitor daily fluctuations.</li>
+            <li><strong>Predictive Maintenance:</strong> Uses an Isolation Forest algorithm to track baseline sensor drift over 7 days, warning the user if the sensor requires physical replacement.</li>
+            <li><strong>Calibration Wizard:</strong> A step-by-step guide to recalibrate the baseline "Safe" voltages of the gas sensors in clean air. Recommended to run semi-annually.</li>
+            <li><strong>Settings & Valves:</strong> Allows the user to manually override the Solenoid Safety Valve and adjust the Warning and Alarm threshold limits (default: 200ppm and 500ppm).</li>
+        </ul>
+    </div>
+
+
+    <!-- APPENDIX C -->
+    <h1 id="appendix-c">Appendix C: Circuit Diagrams & System Prototype</h1>
+    
+    <h2>C.1 Complete Hardware Circuit Diagram (Fritzing)</h2>
+    <img src="fritzing_circuit_no_adc.png" alt="Fritzing Circuit Diagram">
+    <div class="caption">Figure C.1: Hardware connection diagram of the gas detection system.</div>
+
+    <h2>C.2 Physical System Prototype</h2>
+    <img src="system_prototype_no_adc.png" alt="System Prototype">
+    <div class="caption">Figure C.2: System physical prototype in operation.</div>
+
+
+    <!-- APPENDIX D -->
+    <h1 id="appendix-d">Appendix D: Machine Learning Models & Evaluation Metrics</h1>
+    
+    <p>The system relies on an ensemble of three distinct machine learning models to handle leak detection classification, severity estimation, and predictive maintenance.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Model Role</th>
+                <th>Algorithm</th>
+                <th>Target / Purpose</th>
+                <th>Performance Metrics (Test Set)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Leak Detection Classifier</strong></td>
+                <td>XGBoost Classifier</td>
+                <td>Multi-class classification (Safe, Leak, Interferent) to prevent false alarms.</td>
+                <td>High precision and recall across all 3 classes. Evaluated using multi-class logloss.</td>
+            </tr>
+            <tr>
+                <td><strong>Concentration Regressor</strong></td>
+                <td>XGBoost Regressor</td>
+                <td>Estimates the precise LPG concentration in Parts Per Million (PPM) during a leak event.</td>
+                <td>Evaluated using Mean Absolute Error (MAE) and R² Score.</td>
+            </tr>
+            <tr>
+                <td><strong>Anomaly Detector</strong></td>
+                <td>Isolation Forest</td>
+                <td>Predictive maintenance via baseline drift detection on Safe samples.</td>
+                <td>Generates an Anomaly Score mapped to a [-1, 1] range to warn users of degrading sensor health.</td>
+            </tr>
+        </tbody>
+    </table>
+
+
+    <!-- APPENDIX E -->
+    <h1 id="appendix-e">Appendix E: Key Source Code Snippets</h1>
+    
+    <h2>E.1 ESP32 Microcontroller: HTTP API Endpoints (C++)</h2>
+    <pre><code>// Excerpt from gasdetection_arduino.ino
+
+void handleReadSensors() {
+  if (!server.authenticate(www_username, www_password)) {
+    return server.requestAuthentication();
+  }
+
+  float temp = dht.readTemperature();
+  float hum = dht.readHumidity();
+  int mq6_val = analogRead(MQ6_PIN);
+  int mq3_val = analogRead(MQ3_PIN);
+
+  StaticJsonDocument&lt;128&gt; doc;
+  // Format into JSON Payload
+  if (isnan(temp)) doc["temperature"] = nullptr;
+  else doc["temperature"] = temp;
+  
+  if (isnan(hum)) doc["humidity"] = nullptr;
+  else doc["humidity"] = hum;
+
+  doc["mq6"] = mq6_val;
+  doc["mq3"] = mq3_val;
+
+  String response;
+  serializeJson(doc, response);
+  server.send(200, "application/json", response);
+}</code></pre>
+
+</body>
+</html>

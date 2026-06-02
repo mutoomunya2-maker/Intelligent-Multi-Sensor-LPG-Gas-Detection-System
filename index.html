@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Intelligent Multi-sensor LPG Gas Leakage Detection System Dashboard">
+    <title>NYALO GasGuard AI - LPG Gas Leakage Detection Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="safe-theme">
+    <div class="app-container">
+        <!-- Sidebar Controls & Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <i class="fa-solid fa-wind logo-icon"></i>
+                    <h2>NYALO GasGuard</h2>
+                </div>
+                <span class="tech-pill">ML-POWERED EDGE</span>
+            </div>
+
+            <!-- Simulation State Controller (Essential to toggle the 8 views easily) -->
+            <div class="simulation-panel">
+                <h3><i class="fa-solid fa-sliders"></i> STATE SIMULATOR</h3>
+                <p class="sim-help">Select a mockup state to evaluate dashboard behavior:</p>
+                
+                <div class="state-options">
+                    <button class="sim-btn active" data-state="safe" id="btn-safe">
+                        <i class="fa-solid fa-shield-halved"></i> 1. Safe State
+                    </button>
+                    <button class="sim-btn" data-state="warning" id="btn-warning">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 2. Warning State
+                    </button>
+                    <button class="sim-btn" data-state="alarm" id="btn-alarm">
+                        <i class="fa-solid fa-circle-radiation"></i> 3. Alarm State
+                    </button>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <h3><i class="fa-solid fa-table-columns"></i> DASHBOARD VIEWS</h3>
+                <nav class="sidebar-nav">
+                    <button class="nav-btn active" data-view="overview" id="nav-overview">
+                        <i class="fa-solid fa-chart-pie"></i> Real-time Overview
+                    </button>
+                    <button class="nav-btn" data-view="trends" id="nav-trends">
+                        <i class="fa-solid fa-chart-line"></i> History & Trends
+                    </button>
+                    <button class="nav-btn" data-view="maintenance" id="nav-maintenance">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> Predictive Maintenance
+                    </button>
+                    <button class="nav-btn" data-view="shap" id="nav-shap">
+                        <i class="fa-solid fa-brain"></i> SHAP ML Explainer
+                    </button>
+                    <button class="nav-btn" data-view="calibration" id="nav-calibration">
+                        <i class="fa-solid fa-compass-drafting"></i> Calibration Wizard
+                    </button>
+                    <button class="nav-btn" data-view="settings" id="nav-settings">
+                        <i class="fa-solid fa-gears"></i> Settings & Valves
+                    </button>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="hw-info">
+                    <div class="hw-item">
+                        <span class="label">Controller:</span>
+                        <span class="value">Raspberry Pi 4 (4GB)</span>
+                    </div>
+                    <div class="hw-item">
+                        <span class="label">Sensors:</span>
+                        <span class="value">MQ-6 & MQ-3 (Direct D0)</span>
+                    </div>
+                    <div class="hw-item">
+                        <span class="label">ADC Bypass:</span>
+                        <span class="value success">Active <i class="fa-solid fa-check-circle"></i></span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Viewport -->
+        <main class="main-content">
+            <!-- Global Dashboard Header -->
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <h1>Intelligent Gas Detection System</h1>
+                    <p class="subtitle">Multi-Sensor LPG Gas Leakage Management System</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="pulse-dot"></span>
+                        <span class="status-text" id="header-status-text">SYSTEM ONLINE</span>
+                    </div>
+                    <div class="network-badge">
+                        <i class="fa-solid fa-wifi"></i>
+                        <span>MQTT TLS 1.3</span>
+                    </div>
+                    <div class="device-pill">
+                        <span class="lbl">ID:</span> <span class="val">NYALO-LPG-094</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- State-Based Dynamic Banner -->
+            <section class="state-banner-container">
+                <div class="state-banner" id="state-banner">
+                    <div class="banner-icon-box">
+                        <i class="fa-solid fa-shield-check" id="banner-icon"></i>
+                    </div>
+                    <div class="banner-text">
+                        <h2 id="banner-title">SYSTEM SECURE</h2>
+                        <p id="banner-desc">LPG concentrations are well within normal operating parameters. Automated safety valves are open.</p>
+                    </div>
+                    <div class="banner-right">
+                        <div class="confidence-circle">
+                            <span class="conf-lbl">CONFIDENCE</span>
+                            <span class="conf-val" id="banner-confidence">99.5%</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Real-time Metrics Grid -->
+            <section class="metrics-grid">
+                <!-- MQ-6 LPG Card -->
+                <div class="metric-card" id="card-mq6">
+                    <div class="card-header">
+                        <span class="title"><i class="fa-solid fa-gas-pump"></i> MQ-6 (LPG Gas)</span>
+                        <span class="pin-badge">GPIO 5 (D0)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-value-container">
+                            <span class="value" id="val-mq6">0.00 <span class="unit">V</span></span>
+                            <span class="digital-state success" id="state-mq6">SAFE</span>
+                        </div>
+                        <p class="description">Digital pin state is LOW. LPG level within nominal limits.</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill success" id="progress-mq6" style="width: 12%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MQ-3 Interferent Card -->
+                <div class="metric-card" id="card-mq3">
+                    <div class="card-header">
+                        <span class="title"><i class="fa-solid fa-filter"></i> MQ-3 (Alcohol/Interferent)</span>
+                        <span class="pin-badge">GPIO 6 (D0)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-value-container">
+                            <span class="value" id="val-mq3">0.00 <span class="unit">V</span></span>
+                            <span class="digital-state success" id="state-mq3">SAFE</span>
+                        </div>
+                        <p class="description">Digital pin state is LOW. No alcohol/interferents detected.</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill success" id="progress-mq3" style="width: 8%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Temperature & Humidity DHT22 Card -->
+                <div class="metric-card" id="card-dht22">
+                    <div class="card-header">
+                        <span class="title"><i class="fa-solid fa-temperature-half"></i> DHT22 (Environment)</span>
+                        <span class="pin-badge">GPIO 4 (DATA)</span>
+                    </div>
+                    <div class="card-body multi-metric">
+                        <div class="metric-col">
+                            <span class="lbl">Temperature</span>
+                            <span class="val-large" id="val-temp">24.2 <span class="unit">°C</span></span>
+                        </div>
+                        <div class="metric-col-divider"></div>
+                        <div class="metric-col">
+                            <span class="lbl">Humidity</span>
+                            <span class="val-large" id="val-humidity">55.4 <span class="unit">%</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Cohesion / Sensor Agreement -->
+                <div class="metric-card" id="card-cohesion">
+                    <div class="card-header">
+                        <span class="title"><i class="fa-solid fa-code-compare"></i> Sensor Agreement</span>
+                        <span class="pin-badge">Pearson r</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-value-container">
+                            <span class="value" id="val-cohesion">0.89</span>
+                            <span class="digital-state success" id="state-cohesion">HIGH</span>
+                        </div>
+                        <p class="description">Strong correlation between primary & verification sensors.</p>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill success" id="progress-cohesion" style="width: 89%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Interface Modules (Conditional Tabs) -->
+            
+            <!-- VIEW 1: Overview & Real-Time Simulation -->
+            <div class="view-panel active" id="view-overview">
+                <div class="dashboard-grid">
+                    <!-- Gauge Panel -->
+                    <div class="grid-card main-gauge-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-gauge-high"></i> Estimated LPG Gas Concentration</h3>
+                            <span class="badge info">XGBoost Regressor</span>
+                        </div>
+                        <div class="grid-card-body flex-center">
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 200 120">
+                                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="12"/>
+                                    <path class="gauge-fill" id="gauge-fill-path" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="12" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                                </svg>
+                                <div class="gauge-text-box">
+                                    <span class="ppm-value" id="gauge-ppm">45</span>
+                                    <span class="ppm-label">PPM</span>
+                                </div>
+                            </div>
+                            <div class="gauge-range-markers">
+                                <span class="marker safe">Safe (0-200)</span>
+                                <span class="marker warn">Warning (200-500)</span>
+                                <span class="marker alarm">Leak (>500)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hardware Status Panel -->
+                    <div class="grid-card hw-layout-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-microchip"></i> Physical Hardware Status</h3>
+                            <span class="badge-relay" id="badge-solenoid-valve">VALVE OPEN</span>
+                        </div>
+                        <div class="grid-card-body">
+                            <div class="hw-layout">
+                                <div class="hw-node active" id="hw-node-valve">
+                                    <i class="fa-solid fa-faucet-drip icon"></i>
+                                    <span class="lbl">Solenoid Valve</span>
+                                    <span class="status-pill success" id="status-valve">OPEN</span>
+                                </div>
+                                <div class="hw-connector active" id="hw-conn-1"></div>
+                                <div class="hw-node" id="hw-node-buzzer">
+                                    <i class="fa-solid fa-volume-high icon"></i>
+                                    <span class="lbl">Active Buzzer</span>
+                                    <span class="status-pill warning" id="status-buzzer">OFF</span>
+                                </div>
+                                <div class="hw-connector" id="hw-conn-2"></div>
+                                <div class="hw-node-hub">
+                                    <span class="hub-title">Raspberry Pi 4</span>
+                                    <span class="hub-mode" id="system-mode-display">NORMAL MODE</span>
+                                </div>
+                            </div>
+
+                            <div class="hw-leds-panel">
+                                <h4>System LED Pins</h4>
+                                <div class="leds-container">
+                                    <div class="led-indicator active" id="led-green">
+                                        <span class="led-light green"></span>
+                                        <span class="led-lbl">Green Pin 15 (Safe)</span>
+                                    </div>
+                                    <div class="led-indicator" id="led-yellow">
+                                        <span class="led-light yellow"></span>
+                                        <span class="led-lbl">Yellow Pin 16 (Warning)</span>
+                                    </div>
+                                    <div class="led-indicator" id="led-red">
+                                        <span class="led-light red"></span>
+                                        <span class="led-lbl">Red Pin 18 (Alarm)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: History & Trends -->
+            <div class="view-panel" id="view-trends">
+                <div class="grid-card full-width">
+                    <div class="grid-card-header">
+                        <h3><i class="fa-solid fa-chart-area"></i> Gas Concentration 24-Hour Historical Trends</h3>
+                        <div class="chart-controls">
+                            <span class="badge info"><i class="fa-solid fa-database"></i> TimescaleDB Connected</span>
+                        </div>
+                    </div>
+                    <div class="grid-card-body chart-wrapper">
+                        <canvas id="historicalTrendsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: Predictive Maintenance -->
+            <div class="view-panel" id="view-maintenance">
+                <div class="maintenance-layout">
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-chart-line-up"></i> Baseline Sensor Drift Analysis</h3>
+                            <span class="badge warning" id="maint-trend-badge">STABLE BASELINE</span>
+                        </div>
+                        <div class="grid-card-body chart-wrapper">
+                            <canvas id="driftAnalysisChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-calculator"></i> Isolation Forest Diagnostics</h3>
+                        </div>
+                        <div class="grid-card-body">
+                            <div class="maint-stats">
+                                <div class="stat-row">
+                                    <span class="lbl"><i class="fa-solid fa-chart-line"></i> 7-Day Rolling Anomaly Score</span>
+                                    <span class="val" id="val-anomaly-score">0.12</span>
+                                </div>
+                                <div class="stat-progress">
+                                    <div class="progress-bar-container">
+                                        <div class="progress-fill success" id="progress-anomaly-score" style="width: 12%"></div>
+                                    </div>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="lbl"><i class="fa-solid fa-scale-balanced"></i> Anomaly Threshold (95th Percentile)</span>
+                                    <span class="val">0.45</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="lbl"><i class="fa-solid fa-calendar-check"></i> Mann-Kendall Trend Test</span>
+                                    <span class="val" id="val-mann-kendall">p-value = 0.42 (Stable)</span>
+                                </div>
+                            </div>
+                            <div class="alert-box info-box" id="maintenance-advisory">
+                                <div class="icon"><i class="fa-solid fa-info-circle"></i></div>
+                                <div class="text">
+                                    <h4>Normal Infrastructure Health</h4>
+                                    <p>The Isolation Forest anomaly score is within normal boundaries. No gradual gas line deterioration or regulator drift has been observed.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: SHAP ML Explanations -->
+            <div class="view-panel" id="view-shap">
+                <div class="shap-layout">
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-chart-bar"></i> Feature Contributions (SHAP Values)</h3>
+                            <span class="badge info">Model Explainability</span>
+                        </div>
+                        <div class="grid-card-body chart-wrapper">
+                            <canvas id="shapChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-magnifying-glass-chart"></i> Model Decision Rationale</h3>
+                        </div>
+                        <div class="grid-card-body">
+                            <p class="shap-intro">This dashboard displays the SHAP (SHapley Additive exPlanations) values computed for the current prediction. Features on the right push the model towards predicting a <strong>Leak</strong>, while features on the left pull it towards <strong>Safe</strong>.</p>
+                            
+                            <div class="shap-explainers-list">
+                                <div class="shap-explainer-item">
+                                    <span class="feature-name">sensor_agreement</span>
+                                    <p class="desc" id="shap-desc-agreement">MQ-6 and MQ-3 agreement is very high (Pearson r = 0.89). This reinforces confidence in a normal environment.</p>
+                                </div>
+                                <div class="shap-explainer-item">
+                                    <span class="feature-name">norm_mq6</span>
+                                    <p class="desc" id="shap-desc-norm">MQ-6 raw reading is resting at baseline levels. Positive contribution toward the "Safe" class.</p>
+                                </div>
+                                <div class="shap-explainer-item">
+                                    <span class="feature-name">slope_mq6</span>
+                                    <p class="desc" id="shap-desc-slope">Rate of change is flat, indicating no sudden surge in gas presence.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 5: Calibration Wizard -->
+            <div class="view-panel" id="view-calibration">
+                <div class="grid-card max-width-card">
+                    <div class="grid-card-header">
+                        <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Guided Sensor Calibration Wizard</h3>
+                        <span class="badge info">Semi-Annual Maintenance</span>
+                    </div>
+                    <div class="grid-card-body">
+                        <div class="wizard-steps">
+                            <div class="w-step active" id="step-1-indicator">
+                                <span class="step-num">1</span>
+                                <span class="step-lbl">Preparation</span>
+                            </div>
+                            <div class="step-line" id="step-line-1"></div>
+                            <div class="w-step" id="step-2-indicator">
+                                <span class="step-num">2</span>
+                                <span class="step-lbl">Clean Air Calibration</span>
+                            </div>
+                            <div class="step-line" id="step-line-2"></div>
+                            <div class="w-step" id="step-3-indicator">
+                                <span class="step-num">3</span>
+                                <span class="step-lbl">Verification & Save</span>
+                            </div>
+                        </div>
+
+                        <!-- Calibration Step 1 Panel -->
+                        <div class="wizard-panel active" id="cal-step-1">
+                            <h4>Step 1: Preparation</h4>
+                            <p>To calibrate the digital trigger thresholds of the MQ-6 and MQ-3 sensors, please ensure the system is situated in a clean, well-ventilated atmosphere free of LPG leakages, smoke, or alcohol vapors.</p>
+                            <div class="alert-box warning-box">
+                                <div class="icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                <div class="text">
+                                    <h4>Warning</h4>
+                                    <p>Calibrating the sensors in an environment with high background gas presence will skew thresholds, leading to dangerously high false-negative rates.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-actions">
+                                <button class="btn btn-primary" id="btn-cal-start">Begin Baseline Recording <i class="fa-solid fa-circle-play"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Calibration Step 2 Panel -->
+                        <div class="wizard-panel" id="cal-step-2">
+                            <h4>Step 2: Clean Air Calibration In Progress</h4>
+                            <p>The system is sampling the baseline voltages from the digital comparator breakout ICs over a 60-second window to normalize the digital triggers...</p>
+                            
+                            <div class="calibration-loader">
+                                <div class="spinner"></div>
+                                <span class="progress-text" id="calibration-progress-text">Sampling baseline: 12s remaining</span>
+                            </div>
+
+                            <div class="progress-bar-container">
+                                <div class="progress-fill info" id="calibration-progress-bar" style="width: 20%"></div>
+                            </div>
+
+                            <div class="calibration-live-box">
+                                <div class="live-item">MQ-6 Safe Voltage: <span class="val">1.04 V</span></div>
+                                <div class="live-item">MQ-3 Safe Voltage: <span class="val">0.98 V</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Calibration Step 3 Panel -->
+                        <div class="wizard-panel" id="cal-step-3">
+                            <h4>Step 3: Verification & Save</h4>
+                            <p>Clean air calibration completed successfully. New baseline voltage coefficients have been computed and stored in the database.</p>
+                            
+                            <div class="calibration-success-card">
+                                <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Sensor</th>
+                                            <th>Old Baseline</th>
+                                            <th>New Baseline</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>MQ-6 (LPG)</td>
+                                            <td>1.02 V</td>
+                                            <td><strong>1.04 V</strong></td>
+                                            <td class="success">Normal (1.9% delta)</td>
+                                        </tr>
+                                        <tr>
+                                            <td>MQ-3 (Interferent)</td>
+                                            <td>0.99 V</td>
+                                            <td><strong>0.98 V</strong></td>
+                                            <td class="success">Normal (-1.0% delta)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="wizard-actions">
+                                <button class="btn btn-success" id="btn-cal-save">Apply Calibration coefficients <i class="fa-solid fa-circle-check"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 6: Settings & Valves -->
+            <div class="view-panel" id="view-settings">
+                <div class="settings-layout">
+                    <!-- Valve Control Card -->
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-gears"></i> Safety Valve Manual Override</h3>
+                            <span class="badge info">GPIO 17</span>
+                        </div>
+                        <div class="grid-card-body">
+                            <p class="desc">Manually open or close the 5V Solenoid safety valve. Closing the valve cuts off the mains gas supply line.</p>
+                            
+                            <div class="valve-override-control">
+                                <span class="valve-label" id="val-override-lbl">VALVE OPEN (Mains Active)</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="valve-toggle" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+
+                            <div class="alert-box info-box" id="override-warning-box">
+                                <div class="icon"><i class="fa-solid fa-shield-halved"></i></div>
+                                <div class="text">
+                                    <h4>System in Automatic Mode</h4>
+                                    <p>Under a genuine gas leak (Alarm state), the system will automatically shut down the solenoid valve within 2 seconds. The override switch is available for manual post-leak verification.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thresholds Configuration -->
+                    <div class="grid-card">
+                        <div class="grid-card-header">
+                            <h3><i class="fa-solid fa-sliders"></i> Alert Trigger Thresholds</h3>
+                        </div>
+                        <div class="grid-card-body">
+                            <div class="threshold-sliders-container">
+                                <div class="slider-group">
+                                    <div class="slider-lbl-row">
+                                        <span class="lbl"><i class="fa-solid fa-triangle-exclamation warning-color"></i> Warning State Level</span>
+                                        <span class="val" id="val-thresh-warn">200 ppm</span>
+                                    </div>
+                                    <input type="range" class="threshold-range" min="100" max="400" value="200" id="slider-thresh-warn">
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-lbl-row">
+                                        <span class="lbl"><i class="fa-solid fa-circle-radiation danger-color"></i> Alarm State Level</span>
+                                        <span class="val" id="val-thresh-alarm">500 ppm</span>
+                                    </div>
+                                    <input type="range" class="threshold-range" min="400" max="1000" value="500" id="slider-thresh-alarm">
+                                </div>
+                            </div>
+
+                            <button class="btn btn-primary" id="btn-save-thresholds">Save Thresholds</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- UI Overlay for simulated alert push notifications -->
+    <div class="push-notification" id="push-notifier">
+        <div class="push-header">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span class="push-title">GASGUARD THREAT DETECTED</span>
+            <button class="btn-close-push" id="btn-close-push">&times;</button>
+        </div>
+        <div class="push-body">
+            <p id="push-message">Warning: Minor LPG leakage detected. Anomaly score rising.</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

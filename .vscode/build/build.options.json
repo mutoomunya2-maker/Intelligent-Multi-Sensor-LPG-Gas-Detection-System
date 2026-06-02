@@ -1,0 +1,10 @@
+{
+  "additionalFiles": "",
+  "builtInToolsFolders": "",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "build.warn_data_percentage=75",
+  "fqbn": "esp32:esp32:esp32",
+  "hardwareFolders": "C:\\Users\\JB\\AppData\\Local\\Arduino15\\packages",
+  "otherLibrariesFolders": "C:\\Users\\JB\\Documents\\Arduino\\libraries",
+  "sketchLocation": "C:\\Users\\JB\\Desktop\\HHE\\PART 4\\Projects\\Nyalo\\gasdetection\\gasdetection_arduino"
+}

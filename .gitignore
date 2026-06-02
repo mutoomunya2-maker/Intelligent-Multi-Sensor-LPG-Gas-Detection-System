@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Models
+models/
+
+# Datasets
+*.csv
+
+# Binaries and executables
+*.exe
+*.zip
+
+# Word temp files
+~$*.docx
+
+# OS generated files
+.DS_Store
+Thumbs.db
